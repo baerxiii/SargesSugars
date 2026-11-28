@@ -3,8 +3,10 @@ const client = supabase.createClient(
   "sb_publishable_wogqNQurYqmvOx9FvoFxMQ_XyRMTxZ_"
 );
 
+const STORAGE_BUCKET = "meal-photos";
 const editId = new URLSearchParams(window.location.search).get("edit");
 let existingPhotoUrl = null;
+let localPreviewUrl = null;
 
 function parseNullableNumber(val) {
   if (val === "" || val === null || val === undefined) return null;
@@ -22,6 +24,37 @@ function showStatus(message, isError = false) {
   statusEl.style.display = "block";
   statusEl.style.background = isError ? "#fee2e2" : "#dcfce7";
   statusEl.style.color = isError ? "#991b1b" : "#166534";
+}
+
+function getFileExtension(file) {
+  const fromName = file.name && file.name.includes(".")
+    ? file.name.split(".").pop().toLowerCase()
+    : "";
+  if (fromName) return fromName;
+  const fromType = file.type && file.type.includes("/")
+    ? file.type.split("/").pop().toLowerCase()
+    : "";
+  return fromType || "jpg";
+}
+
+async function uploadMealPhoto(file) {
+  const ext = getFileExtension(file);
+  const filePath = `meals/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
+
+  const { error: uploadError } = await client.storage
+    .from(STORAGE_BUCKET)
+    .upload(filePath, file, {
+      cacheControl: "3600",
+      upsert: false,
+      contentType: file.type || undefined,
+    });
+
+  if (uploadError) {
+    throw uploadError;
+  }
+
+  const { data } = client.storage.from(STORAGE_BUCKET).getPublicUrl(filePath);
+  return data.publicUrl;
 }
 
 async function initEditMode() {
@@ -68,7 +101,11 @@ if (photoInput) {
     const file = e.target.files && e.target.files[0];
     const preview = document.getElementById("photoPreview");
     if (!file || !preview) return;
-    preview.src = URL.createObjectURL(file);
+    if (localPreviewUrl) {
+      URL.revokeObjectURL(localPreviewUrl);
+    }
+    localPreviewUrl = URL.createObjectURL(file);
+    preview.src = localPreviewUrl;
     preview.style.display = "block";
   });
 }
@@ -81,6 +118,21 @@ if (mealForm) {
     const submitBtn = document.getElementById("submitMealBtn");
     if (submitBtn) submitBtn.disabled = true;
 
+    let photoUrlToSave = existingPhotoUrl;
+    const selectedFile = photoInput && photoInput.files ? photoInput.files[0] : null;
+
+    if (selectedFile) {
+      try {
+        showStatus("Uploading photo...");
+        photoUrlToSave = await uploadMealPhoto(selectedFile);
+      } catch (uploadErr) {
+        console.error("Photo upload failed:", uploadErr);
+        showStatus(uploadErr.message || "Photo upload failed.", true);
+        if (submitBtn) submitBtn.disabled = false;
+        return;
+      }
+    }
+
     const payload = {
       food_name: document.getElementById("foodName").value.trim(),
       meal_type: document.getElementById("mealType").value,
@@ -89,8 +141,8 @@ if (mealForm) {
       notes: document.getElementById("mealNotes").value.trim() || null,
     };
 
-    if (existingPhotoUrl) {
-      payload.photo_url = existingPhotoUrl;
+    if (photoUrlToSave) {
+      payload.photo_url = photoUrlToSave;
     }
 
     let result;
