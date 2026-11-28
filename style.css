@@ -34,17 +34,6 @@ select {
   font: inherit;
 }
 
-button,
-input,
-textarea,
-select {
-  width: 100%;
-}
-
-button {
-  width: auto;
-}
-
 .page-shell {
   display: flex;
   min-height: 100vh;
@@ -139,7 +128,7 @@ button {
   text-decoration: none;
   transition: transform 0.18s ease, box-shadow 0.2s ease, opacity 0.2s ease;
   font-weight: 700;
-  line-height: 1;
+  line-height: 1.1;
 }
 
 .back-btn,
