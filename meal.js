@@ -208,6 +208,12 @@ if (mealForm) {
       return;
     }
 
+    if (editId && (!result.data || !result.data.length)) {
+      showStatus("This meal could not be updated. Sign in with the account that created it and try again.", true);
+      if (submitBtn) submitBtn.disabled = false;
+      return;
+    }
+
     showStatus(editId ? "Meal updated! Redirecting..." : "Meal saved! Redirecting...");
     setTimeout(() => {
       window.location.href = "meals.html";
