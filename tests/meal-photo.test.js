@@ -4,7 +4,7 @@ const fs = require("node:fs");
 const vm = require("node:vm");
 const path = require("node:path");
 
-function mealPage() {
+function mealPage({ search = "", updatedRows = [{ id: 1 }] } = {}) {
   const handlers = {};
   const uploads = [];
   const saves = [];
@@ -28,6 +28,8 @@ function mealPage() {
       getPublicUrl: () => ({ data: { publicUrl: "https://example.com/photo.jpg" } })
     }) },
     from: () => ({
+      select: () => ({ eq: () => ({ single: async () => ({ data: null, error: { message: "n/a" } }) }) }),
+      update: () => ({ eq: () => ({ select: async () => ({ data: updatedRows, error: null }) }) }),
       insert: (payload) => ({ select: async () => { saves.push(payload); return { error: null }; } })
     })
   };
@@ -42,7 +44,7 @@ function mealPage() {
       })
     },
     createImageBitmap: async () => ({ width: 10, height: 10 }),
-    window: { location: { search: "" } },
+    window: { location: { search } },
     URL: { createObjectURL: (file) => `blob:${file.name}`, revokeObjectURL: () => {} },
     URLSearchParams, setTimeout: () => {}, console
   };
@@ -77,4 +79,11 @@ test("a camera photo can replace a library photo", async () => {
   handlers.camera({ target: { files: [camera] } });
   await handlers.submit({ preventDefault: () => {} });
   assert.equal(uploads[0], camera);
+});
+
+test("editing a meal that the database refuses to update reports an error", async () => {
+  const { elements, handlers } = mealPage({ search: "?edit=7", updatedRows: [] });
+  await handlers.submit({ preventDefault: () => {} });
+  assert.match(elements.formStatus.textContent, /could not be updated/);
+  assert.equal(elements.submitMealBtn.disabled, false);
 });
