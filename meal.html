@@ -86,6 +86,34 @@
       border-radius: 10px;
       background: #f8fafc;
     }
+    .photo-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .meal-form-card .photo-action {
+      position: relative;
+      display: inline-block;
+      margin: 0;
+      padding: 10px 16px;
+      border: 1px solid #cbd5e1;
+      border-radius: 10px;
+      background: #fff;
+      color: #0f172a;
+      cursor: pointer;
+    }
+    .photo-action:focus-within {
+      outline: 2px solid #2563eb;
+      outline-offset: 2px;
+    }
+    .field-group .photo-action input {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      border: 0;
+      opacity: 0;
+    }
     .helper-note {
       margin: 4px 0 0;
       font-size: 0.85rem;
@@ -223,9 +251,17 @@
           </div>
 
           <div class="field-group">
-            <label for="mealPhoto">📷 Meal Photo (Optional)</label>
+            <label>📷 Meal Photo (Optional)</label>
             <div class="photo-box">
-              <input type="file" id="mealPhoto" name="photo" accept="image/*" />
+              <div class="photo-actions">
+                <label class="photo-action">Take Photo
+                  <input type="file" id="mealCamera" accept="image/*" capture="environment" />
+                </label>
+                <label class="photo-action">Choose Photo
+                  <input type="file" id="mealPhoto" accept="image/*" />
+                </label>
+              </div>
+              <p id="photoName" class="helper-note" aria-live="polite"></p>
               <img id="photoPreview" class="photo-preview" alt="Meal photo preview" />
             </div>
           </div>
