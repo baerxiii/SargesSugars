@@ -37,7 +37,38 @@ function getFileExtension(file) {
   return fromType || "jpg";
 }
 
-async function uploadMealPhoto(file) {
+function setMealType(value) {
+  document.getElementById("mealType").value = value;
+  document.querySelectorAll(".meal-type-btn").forEach((btn) => {
+    const active = btn.dataset.value === value;
+    btn.classList.toggle("active", active);
+    btn.setAttribute("aria-checked", String(active));
+  });
+}
+
+document.querySelectorAll(".meal-type-btn").forEach((btn) => {
+  btn.addEventListener("click", () => setMealType(btn.dataset.value));
+});
+
+// Re-encode as a resized JPEG so iPhone HEIC/large photos upload reliably.
+async function normalizePhoto(file) {
+  try {
+    const bitmap = await createImageBitmap(file);
+    const scale = Math.min(1, 1600 / Math.max(bitmap.width, bitmap.height));
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.round(bitmap.width * scale);
+    canvas.height = Math.round(bitmap.height * scale);
+    canvas.getContext("2d").drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    const blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.85));
+    return blob ? new File([blob], "meal.jpg", { type: "image/jpeg" }) : file;
+  } catch (err) {
+    console.warn("Photo conversion failed, uploading original:", err);
+    return file;
+  }
+}
+
+async function uploadMealPhoto(originalFile) {
+  const file = await normalizePhoto(originalFile);
   const ext = getFileExtension(file);
   const filePath = `meals/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
 
@@ -80,7 +111,7 @@ async function initEditMode() {
   if (submitBtn) submitBtn.textContent = "Update Meal";
 
   document.getElementById("foodName").value = meal.food_name ?? "";
-  document.getElementById("mealType").value = meal.meal_type ?? "Breakfast";
+  setMealType(meal.meal_type ?? "Breakfast");
   document.getElementById("glucoseBefore").value = meal.glucose_before ?? "";
   document.getElementById("glucoseAfter").value = meal.glucose_after ?? "";
   document.getElementById("mealNotes").value = meal.notes ?? "";
@@ -105,6 +136,7 @@ if (photoInput) {
       URL.revokeObjectURL(localPreviewUrl);
     }
     localPreviewUrl = URL.createObjectURL(file);
+    preview.onerror = () => { preview.style.display = "none"; };
     preview.src = localPreviewUrl;
     preview.style.display = "block";
   });
