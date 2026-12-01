@@ -7,6 +7,7 @@ const STORAGE_BUCKET = "meal-photos";
 const editId = new URLSearchParams(window.location.search).get("edit");
 let existingPhotoUrl = null;
 let localPreviewUrl = null;
+let selectedPhoto = null;
 
 function parseNullableNumber(val) {
   if (val === "" || val === null || val === undefined) return null;
@@ -119,28 +120,37 @@ async function initEditMode() {
   if (meal.photo_url) {
     existingPhotoUrl = meal.photo_url;
     const preview = document.getElementById("photoPreview");
-    if (preview) {
+    if (preview && !selectedPhoto) {
       preview.src = meal.photo_url;
       preview.style.display = "block";
     }
   }
 }
 
-const photoInput = document.getElementById("mealPhoto");
-if (photoInput) {
-  photoInput.addEventListener("change", (e) => {
+const photoInputs = [
+  document.getElementById("mealCamera"),
+  document.getElementById("mealPhoto"),
+].filter(Boolean);
+photoInputs.forEach((input) => {
+  input.addEventListener("change", (e) => {
     const file = e.target.files && e.target.files[0];
-    const preview = document.getElementById("photoPreview");
-    if (!file || !preview) return;
+    if (!file) return;
+    selectedPhoto = file;
+    photoInputs.forEach((other) => {
+      if (other !== input) other.value = "";
+    });
+    document.getElementById("photoName").textContent = file.name;
     if (localPreviewUrl) {
       URL.revokeObjectURL(localPreviewUrl);
     }
     localPreviewUrl = URL.createObjectURL(file);
+    const preview = document.getElementById("photoPreview");
+    if (!preview) return;
     preview.onerror = () => { preview.style.display = "none"; };
     preview.src = localPreviewUrl;
     preview.style.display = "block";
   });
-}
+});
 
 const mealForm = document.getElementById("mealForm");
 if (mealForm) {
@@ -151,7 +161,7 @@ if (mealForm) {
     if (submitBtn) submitBtn.disabled = true;
 
     let photoUrlToSave = existingPhotoUrl;
-    const selectedFile = photoInput && photoInput.files ? photoInput.files[0] : null;
+    const selectedFile = selectedPhoto;
 
     if (selectedFile) {
       try {
